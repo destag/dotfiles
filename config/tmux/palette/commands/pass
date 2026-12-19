@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+store="${PASSWORD_STORE_DIR:-$HOME/.password-store}"
+
+entry=$(
+    find "$store" -type f -name '*.gpg' -print |
+        sed -e "s|^$store/||" -e 's|\.gpg$||' |
+        sort |
+        fzf --prompt="pass > "
+)
+
+[[ -n $entry ]] || exit 0
+
+pass show -c "$entry" >/dev/null 2>&1 \
+    && tmux display-message "Copied '$entry' (clears in ${PASSWORD_STORE_CLIP_TIME:-45}s)" \
+    || tmux display-message "pass: failed to decrypt '$entry'"

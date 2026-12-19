@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+list_sessions() {
+  tmux list-sessions -F '#{session_name}' 2> /dev/null || true
+}
+
+confirm() {
+  local choice
+
+  choice=$(
+    printf 'Yes\nNo\n' |
+      fzf \
+        --reverse \
+        --disabled \
+        --no-info \
+        --cycle \
+        --height=100% \
+        --prompt='confirm > ' \
+        --header="$1" \
+        --bind='y:become(echo Yes)' \
+        --bind='n:become(echo No)'
+  ) || return 1
+
+  [[ $choice == Yes ]]
+}
+
+notify() {
+  printf '%s\n' "$1"
+  read -r -p "Press Enter to continue..." < /dev/tty
+}
+
+create_session() {
+  local name="$1"
+
+  [[ -n $name ]] || return 0
+
+  if tmux has-session -t "=$name" 2> /dev/null; then
+    notify "Session '$name' already exists."
+    return 0
+  fi
+
+  tmux new-session -d -s "$name"
+  tmux switch-client -t "=$name"
+  exit 0
+}
+
+confirm_create() {
+  local name="$1"
+
+  confirm "Session '$name' doesn't exist. Create it?" || return 0
+
+  create_session "$name"
+}
+
+remove_session() {
+  local selected="$1"
+  local current other
+
+  [[ -n $selected ]] || return 0
+
+  confirm "Remove session '$selected'?" || return 0
+
+  current=$(tmux display-message -p -t "${TMUX_PANE}" '#{session_name}')
+
+  if [[ $selected == "$current" ]]; then
+    other=$(
+      list_sessions |
+        while IFS= read -r session; do
+          [[ $session == "$selected" ]] || {
+            printf '%s\n' "$session"
+            break
+          }
+        done
+    )
+
+    if [[ -z $other ]]; then
+      notify "Cannot remove the only session."
+      return 0
+    fi
+
+    tmux switch-client -t "=$other"
+  fi
+
+  tmux kill-session -t "=$selected"
+}
+
+while true; do
+  sessions=$(list_sessions)
+  rc=0
+
+  output=$(
+    printf '%s\n' "$sessions" |
+      fzf \
+        --reverse \
+        --prompt='sessions > ' \
+        --footer='Enter switch/create  |  Ctrl-N create  |  Ctrl-X remove' \
+        --no-info \
+        --height=100% \
+        --cycle \
+        --print-query \
+        --expect=ctrl-n,ctrl-x
+  ) || rc=$?
+
+  # 1 = no match (we still want the query); anything else = abort/error
+  ((rc == 0 || rc == 1)) || exit 0
+
+  mapfile -t result <<< "$output"
+
+  query="${result[0]:-}"
+  key="${result[1]:-}"
+  selected="${result[2]:-}"
+
+  case "$key" in
+    ctrl-n)
+      if [[ -z $query ]]; then
+        read -r -p "Session name: " query < /dev/tty
+      fi
+
+      create_session "$query"
+      ;;
+
+    ctrl-x)
+      remove_session "$selected"
+      ;;
+
+    *)
+      if [[ -n $selected ]]; then
+        tmux switch-client -t "=$selected"
+        exit 0
+      fi
+
+      if [[ -n $query ]]; then
+        confirm_create "$query"
+      fi
+      ;;
+  esac
+done

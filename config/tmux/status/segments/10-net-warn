@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+check_url="http://connectivitycheck.gstatic.com/generate_204"
+ok_ttl=1      # minutes to trust a successful check
+fail_ttl=0.17 # minutes before re-checking after a failure (~10s)
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/tmux-status/reach"
+mkdir -p "${cache%/*}"
+
+# wifi not connected
+if ! nmcli -t -f TYPE,STATE device | grep -q '^wifi:connected'; then
+  rm -f "$cache" # force a fresh check as soon as wifi is back
+  printf '#[fg=#f7768e]\U000f05aa#[default]'
+  exit 0
+fi
+
+# host unreachable (cached)
+state=$(cat "$cache" 2> /dev/null)
+[[ $state == ok ]] && ttl=$ok_ttl || ttl=$fail_ttl
+
+if [[ -z $(find "$cache" -mmin -"$ttl" 2> /dev/null) ]]; then
+  if curl -s -o /dev/null --head --max-time 2 "$check_url"; then
+    state=ok
+  else
+    state=fail
+  fi
+  echo "$state" > "$cache"
+fi
+
+[[ $state == fail ]] && printf '#[fg=#f7768e]\U000f0a5f#[default]'

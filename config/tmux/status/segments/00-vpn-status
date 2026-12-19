@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+config="$HOME/.vpn/current.ovpn"
+
+if openvpn3 session-stats --config "$config" &> /dev/null; then
+  printf '#[fg=#fab387]󱛀#[default]'
+fi

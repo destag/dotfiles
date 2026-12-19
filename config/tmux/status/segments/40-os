@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+os_id=$(sed -n 's/^ID=//p' /etc/os-release | tr -d '"')
+
+case "$os_id" in
+  pop) icon="" ;;
+  fedora) icon="" ;;
+  *) icon="" ;;
+esac
+
+printf '#[fg=#7aa2f7]%s %s#[default]' "$icon" "$(hostname -s)"

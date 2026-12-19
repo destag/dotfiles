@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+hosts="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}/hosts.yml"
+
+account=$(yq -r '."github.com".user // ""' "$hosts" 2> /dev/null)
+account="${account:-not found}"
+
+printf '#[fg=#c0caf5]\uf09b#[default] %s' "$account"

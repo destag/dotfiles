@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+session="${AWS_SSO_SESSION_NAME:-your-session-name}"
+token_file="$HOME/.aws/sso/cache/$(printf '%s' "$session" | sha1sum | cut -d' ' -f1).json"
+
+exp=$(jq -r '.expiresAt // empty' "$token_file" 2> /dev/null)
+[[ -n $exp ]] || exit 0
+(($(date -d "$exp" +%s) > $(date +%s))) || exit 0
+
+printf '#[fg=#ad8ee6]\uf0ef#[default]'

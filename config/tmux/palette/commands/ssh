@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+host=$(
+    awk '
+        /^[[:space:]]*Host[[:space:]]+/ {
+            for (i = 2; i <= NF; i++) {
+                if ($i !~ /[*?!]/) print $i
+            }
+        }
+    ' "$HOME/.ssh/config" |
+        sort -u |
+        fzf --prompt="SSH > "
+)
+
+[[ -n $host ]] || exit 0
+
+printf -v ssh_command 'ssh %q' "$host"
+exec tmux new-window -n "$host" "$ssh_command"

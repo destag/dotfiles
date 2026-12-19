@@ -1,4 +1,8 @@
-return {
+vim.pack.add({ "https://github.com/stevearc/conform.nvim" })
+
+vim.g.autoformat = true
+
+require("conform").setup({
   formatters_by_ft = {
     lua = { "stylua" },
     go = { "gofumpt", "goimports-reviser", "golines" },
@@ -26,6 +30,13 @@ return {
   },
   format_on_save = function()
     if not vim.g.autoformat then return end
-    return { timeout_ms = 1000, lsp_fallback = true }
+    return { timeout_ms = 500, lsp_fallback = true }
   end,
-}
+})
+
+vim.api.nvim_create_user_command("ToggleFormat", function()
+  vim.g.autoformat = not vim.g.autoformat
+  vim.notify(string.format("%s formatting...", vim.g.autoformat and "Enabling" or "Disabling"), vim.log.levels.INFO)
+end, { desc = "Toggle conform.nvim auto-formatting", nargs = 0 })
+
+vim.keymap.set("n", "<leader>tf", "<cmd>ToggleFormat<cr>", { desc = "[T]oggle [F]ormatting" })

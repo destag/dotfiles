@@ -46,7 +46,7 @@ vim.api.nvim_create_user_command("UpdateTrigger", function(opts)
   local timestamp
   if mode == "long" then
     ---@diagnostic disable-next-line: param-type-mismatch
-    timestamp = os.date("%Y-%m-%d %H:%M:%S%z"):gsub("([+-]%d%d)(%d%d)", "%1:%2")
+    timestamp = os.date("!%Y-%m-%dT%H:%MZ")
   else
     ---@diagnostic disable-next-line: param-type-mismatch
     timestamp = os.date("%Y-%m-%d")
